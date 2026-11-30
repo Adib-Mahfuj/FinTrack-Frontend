@@ -6,9 +6,10 @@ import Input from "../components/input.jsx";
 import Button from "../components/Button.jsx";
 import axiosConfig from "../util/axiosConfig.jsx";
 import {API_ENDPOINTS} from "../util/apiEndpoints.js";
-import {getErrorMessage} from "../util/errorMessage.js";
+import {getErrorMessage, getRetryAfterSeconds} from "../util/errorMessage.js";
 import {validateEmail} from "../util/validation.js";
 import {canAutoFocus} from "../util/device.js";
+import useCountdown, {formatCountdown} from "../hooks/useCountdown.js";
 
 const BackToLogin = (
     <>
@@ -24,6 +25,9 @@ const ForgotPassword = () => {
     const [fieldError, setFieldError] = useState("");
     const [formError, setFormError] = useState("");
     const [loading, setLoading] = useState(false);
+    // Seconds left before the server accepts another request (after a 429)
+    const [secondsLeft, startCooldown] = useCountdown();
+    const locked = secondsLeft > 0;
     // Holds the address the link was requested for; shows the confirmation screen when set
     const [sentTo, setSentTo] = useState("");
 
@@ -35,6 +39,7 @@ const ForgotPassword = () => {
 
     const handleSubmit = async (event) => {
         event.preventDefault();
+        if (locked) return;
         setFormError("");
 
         const trimmed = email.trim();
@@ -49,7 +54,13 @@ const ForgotPassword = () => {
             setSentTo(trimmed);
         } catch (error) {
             console.error("Password reset request failed", error);
-            setFormError(getErrorMessage(error, "Something went wrong. Please try again."));
+
+            const waitSeconds = getRetryAfterSeconds(error);
+            if (waitSeconds > 0) {
+                startCooldown(waitSeconds);
+            } else {
+                setFormError(getErrorMessage(error, "Something went wrong. Please try again."));
+            }
         } finally {
             setLoading(false);
         }
@@ -101,8 +112,21 @@ const ForgotPassword = () => {
                     </p>
                 )}
 
-                <Button type="submit" size="lg" className="mt-2 w-full" loading={loading} loadingText="Sending link...">
-                    Send reset link
+                {locked && (
+                    <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        Too many requests. Please wait before trying again.
+                    </p>
+                )}
+
+                <Button
+                    type="submit"
+                    size="lg"
+                    className="mt-2 w-full"
+                    loading={loading}
+                    loadingText="Sending link..."
+                    disabled={locked}
+                >
+                    {locked ? `Try again in ${formatCountdown(secondsLeft)}` : "Send reset link"}
                 </Button>
             </form>
         </AuthLayout>

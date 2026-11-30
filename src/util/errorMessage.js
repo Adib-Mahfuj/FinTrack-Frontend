@@ -14,6 +14,9 @@ export const getErrorMessage = (error, fallback = "Something went wrong. Please 
     if (typeof data === "string" && data.trim()) return data;
     if (data?.message || data?.error) return data.message || data.error;
 
+    // Rate limited without a readable message
+    if (error?.response?.status === 429) return "Too many attempts. Please wait a moment and try again.";
+
     // Plain errors thrown by our own code carry a ready-made message
     if (error?.message && !error?.isAxiosError) return error.message;
 
@@ -21,4 +24,15 @@ export const getErrorMessage = (error, fallback = "Something went wrong. Please 
     return import.meta.env.DEV && error?.response?.status
         ? `${fallback} (HTTP ${error.response.status})`
         : fallback;
+};
+
+// Seconds the server asked the client to wait (429 + Retry-After); 0 for any other error
+export const getRetryAfterSeconds = (error) => {
+    if (error?.response?.status !== 429) return 0;
+
+    const fromHeader = Number(error.response.headers?.["retry-after"]);
+    const fromBody = Number(error.response.data?.retryAfterSeconds);
+    const seconds = fromHeader > 0 ? fromHeader : fromBody;
+
+    return seconds > 0 ? Math.ceil(seconds) : 0;
 };

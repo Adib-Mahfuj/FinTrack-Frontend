@@ -7,9 +7,10 @@ import Button from "../components/Button.jsx";
 import {AppContext} from "../context/AppContext.jsx";
 import axiosConfig, {SESSION_EXPIRED_KEY} from "../util/axiosConfig.jsx";
 import {API_ENDPOINTS} from "../util/apiEndpoints.js";
-import {getErrorMessage} from "../util/errorMessage.js";
+import {getErrorMessage, getRetryAfterSeconds} from "../util/errorMessage.js";
 import {validateEmail} from "../util/validation.js";
 import {canAutoFocus} from "../util/device.js";
+import useCountdown, {formatCountdown} from "../hooks/useCountdown.js";
 
 const Login = () => {
     const navigate = useNavigate();
@@ -19,6 +20,9 @@ const Login = () => {
     const [fieldErrors, setFieldErrors] = useState({});
     const [formError, setFormError] = useState("");
     const [loading, setLoading] = useState(false);
+    // Seconds left before the server accepts another attempt (after a 429)
+    const [secondsLeft, startCooldown] = useCountdown();
+    const locked = secondsLeft > 0;
 
     // Explain why the user was sent back here after an expired session
     useEffect(() => {
@@ -36,6 +40,7 @@ const Login = () => {
 
     const handleSubmit = async (event) => {
         event.preventDefault();
+        if (locked) return;
         setFormError("");
 
         const email = form.email.trim();
@@ -58,7 +63,13 @@ const Login = () => {
             navigate("/dashboard", {replace: true});
         } catch (error) {
             console.error("Login failed", error);
-            setFormError(getErrorMessage(error, "Login failed. Please try again."));
+
+            const waitSeconds = getRetryAfterSeconds(error);
+            if (waitSeconds > 0) {
+                startCooldown(waitSeconds);
+            } else {
+                setFormError(getErrorMessage(error, "Login failed. Please try again."));
+            }
         } finally {
             setLoading(false);
         }
@@ -117,8 +128,21 @@ const Login = () => {
                     </p>
                 )}
 
-                <Button type="submit" size="lg" className="mt-2 w-full" loading={loading} loadingText="Logging in...">
-                    Log in
+                {locked && (
+                    <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        Too many attempts. Please wait before trying again.
+                    </p>
+                )}
+
+                <Button
+                    type="submit"
+                    size="lg"
+                    className="mt-2 w-full"
+                    loading={loading}
+                    loadingText="Logging in..."
+                    disabled={locked}
+                >
+                    {locked ? `Try again in ${formatCountdown(secondsLeft)}` : "Log in"}
                 </Button>
             </form>
         </AuthLayout>

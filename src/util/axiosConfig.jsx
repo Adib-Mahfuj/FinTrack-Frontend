@@ -5,10 +5,10 @@ import {BASE_URL} from "./apiEndpoints.js";
 export const SESSION_EXPIRED_KEY = "fintrack:session-expired";
 
 // Pages that can be viewed without a session
-const PUBLIC_PATHS = ["/", "/login", "/signup"];
+const PUBLIC_PATHS = ["/", "/login", "/signup", "/forgot-password", "/reset-password"];
 
 // Endpoints that must never carry an Authorization header
-const AUTH_ENDPOINTS = ["login", "register", "status", "activate", "health"];
+const AUTH_ENDPOINTS = ["login", "register", "forgot-password", "reset-password", "status", "activate", "health"];
 
 const axiosConfig = axios.create({
     baseURL: BASE_URL,

@@ -1,6 +1,3 @@
-// Production API (used when no environment override is provided)
-const PRODUCTION_BASE_URL = "https://fintrack-rus7.onrender.com/api/v1.0";
-
 // Resolution order:
 // 1. VITE_API_BASE_URL (explicit override, e.g. in .env.local or on the hosting platform)
 // 2. Development: the host the app was opened from, so localhost, LAN and phone testing all work
