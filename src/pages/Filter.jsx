@@ -2,20 +2,20 @@ import Dashboard from "../components/Dashboard.jsx";
 import TransactionInfoCard from "../components/TransactionInfoCard.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import Button from "../components/Button.jsx";
+import Pagination from "../components/Pagination.jsx";
 import {Card} from "../components/Card.jsx";
 import {useUser} from "../hooks/useUser.jsx";
-import {useEffect, useMemo, useRef, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {useSearchParams} from "react-router-dom";
 import axios from "axios";
 import axiosConfig from "../util/axiosConfig.jsx";
 import {API_ENDPOINTS} from "../util/apiEndpoints.js";
 import {addThousandsSeparator} from "../util/util.js";
 import {categoryLabel} from "../util/summary.js";
+import {PAGE_SIZE, toPageData} from "../util/transactionApi.js";
 import moment from "moment";
 import {
     AlertCircle,
-    ChevronLeft,
-    ChevronRight,
     Inbox,
     LoaderCircle,
     RefreshCw,
@@ -30,7 +30,6 @@ import {
 /* ------------------------------------------------------------------ */
 
 const DATE_FORMAT = "YYYY-MM-DD";
-const PAGE_SIZE = 20; // set to 6 to test pagination with a few records
 const DEBOUNCE_MS = 400;
 const TYPES = ["income", "expense"];
 
@@ -70,6 +69,12 @@ const isValidDate = (value) => Boolean(value) && moment(value, DATE_FORMAT, true
 const formatDate = (value) => moment(value, DATE_FORMAT).format("DD MMM YYYY");
 
 const readKeyword = (params) => (params.get("q") || "").trim().slice(0, 100);
+
+// 1-based page from the URL; anything that is not a positive whole number means page 1
+const readPage = (params) => {
+    const value = Number(params.get("page"));
+    return Number.isInteger(value) && value > 0 ? value : 1;
+};
 
 // Reads and validates filters from the URL so a bad/handmade URL can never break the page
 const readFiltersFromUrl = (params) => {
@@ -157,44 +162,6 @@ const StateMessage = ({icon: Icon, tone = "gray", title, description, children})
     );
 };
 
-const Pagination = ({page, totalPages, total, onChange}) => {
-    const from = (page - 1) * PAGE_SIZE + 1;
-    const to = Math.min(page * PAGE_SIZE, total);
-
-    return (
-        <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-gray-100 pt-4 sm:flex-row">
-            <p className="text-sm text-gray-500">
-                Showing <span className="font-medium text-gray-700">{from}–{to}</span> of{" "}
-                <span className="font-medium text-gray-700">{total}</span>
-            </p>
-
-            <div className="flex items-center gap-2">
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    icon={ChevronLeft}
-                    onClick={() => onChange(page - 1)}
-                    disabled={page === 1}
-                >
-                    Previous
-                </Button>
-                <span className="px-2 text-sm text-gray-500">
-                    Page {page} of {totalPages}
-                </span>
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => onChange(page + 1)}
-                    disabled={page === totalPages}
-                >
-                    Next
-                    <ChevronRight size={16}/>
-                </Button>
-            </div>
-        </div>
-    );
-};
-
 /* ------------------------------------------------------------------ */
 /* Page                                                                 */
 /* ------------------------------------------------------------------ */
@@ -210,19 +177,24 @@ const Filter = () => {
     const [debouncedKeyword, setDebouncedKeyword] = useState(() => readKeyword(searchParams)); // what is sent
 
     // Data
-    const [transactions, setTransactions] = useState([]);
+    const [transactions, setTransactions] = useState([]); // rows of the current page only
+    const [pageInfo, setPageInfo] = useState({totalElements: 0, totalPages: 0, totalAmount: 0}); // whole result set
     const [resultType, setResultType] = useState(filters.type); // type of the data currently on screen
     const [loading, setLoading] = useState(false);
     const [initialLoad, setInitialLoad] = useState(true);
     const [error, setError] = useState(false);
     const [reloadKey, setReloadKey] = useState(0);
-    const [page, setPage] = useState(1);
+    const [page, setPage] = useState(() => readPage(searchParams)); // 1-based
 
     const resultsRef = useRef(null);
 
     const today = moment().format(DATE_FORMAT); // local date, not UTC
 
-    const updateFilter = (patch) => setFilters((prev) => ({...prev, ...patch}));
+    // Any filter or sort change starts again from the first page
+    const updateFilter = (patch) => {
+        setFilters((prev) => ({...prev, ...patch}));
+        setPage(1);
+    };
 
     const rangeInvalid = Boolean(filters.startDate && filters.endDate && filters.startDate > filters.endDate);
     const hasActiveFilters = Boolean(filters.startDate || filters.endDate || debouncedKeyword);
@@ -234,9 +206,14 @@ const Filter = () => {
 
     /* ---------- Debounce the search keyword ---------- */
     useEffect(() => {
-        const timer = setTimeout(() => setDebouncedKeyword(keyword.trim()), DEBOUNCE_MS);
+        const timer = setTimeout(() => {
+            const next = keyword.trim();
+            if (next === debouncedKeyword) return;
+            setDebouncedKeyword(next);
+            setPage(1); // a new search starts from the first page
+        }, DEBOUNCE_MS);
         return () => clearTimeout(timer);
-    }, [keyword]);
+    }, [keyword, debouncedKeyword]);
 
     /* ---------- Mirror filters into the URL (only non-default values) ---------- */
     useEffect(() => {
@@ -246,11 +223,12 @@ const Filter = () => {
         if (filters.endDate) params.set("to", filters.endDate);
         if (filters.sort !== DEFAULT_FILTERS.sort) params.set("sort", filters.sort);
         if (debouncedKeyword) params.set("q", debouncedKeyword);
+        if (page > 1) params.set("page", String(page));
 
         if (params.toString() !== searchParams.toString()) {
             setSearchParams(params, {replace: true});
         }
-    }, [filters, debouncedKeyword, searchParams, setSearchParams]);
+    }, [filters, debouncedKeyword, page, searchParams, setSearchParams]);
 
     /* ---------- Fetch whenever a filter changes ---------- */
     useEffect(() => {
@@ -261,6 +239,7 @@ const Filter = () => {
 
         const controller = new AbortController();
         const [sortField, sortOrder] = filters.sort.split("-");
+        let steppingBack = false;
 
         const fetchTransactions = async () => {
             setLoading(true);
@@ -275,20 +254,35 @@ const Filter = () => {
                         keyword: debouncedKeyword,
                         sortField,
                         sortOrder,
+                        page: page - 1, // the API is 0-based
+                        size: PAGE_SIZE,
                     },
                     {signal: controller.signal}
                 );
                 if (response.status === 200) {
-                    setTransactions(Array.isArray(response.data) ? response.data : []);
+                    const data = toPageData(response.data);
+
+                    // Rows were removed and this page no longer exists: go to the last one instead
+                    if (data.content.length === 0 && data.totalPages > 0 && page > data.totalPages) {
+                        steppingBack = true;
+                        setPage(data.totalPages);
+                        return;
+                    }
+
+                    setTransactions(data.content);
+                    setPageInfo({
+                        totalElements: data.totalElements,
+                        totalPages: data.totalPages,
+                        totalAmount: data.totalAmount,
+                    });
                     setResultType(filters.type);
-                    setPage(1);
                 }
             } catch (err) {
                 if (axios.isCancel(err)) return; // a newer request replaced this one
                 console.error("Failed to filter transactions", err);
                 setError(true);
             } finally {
-                if (!controller.signal.aborted) {
+                if (!controller.signal.aborted && !steppingBack) {
                     setLoading(false);
                     setInitialLoad(false);
                 }
@@ -304,6 +298,7 @@ const Filter = () => {
         filters.endDate,
         filters.sort,
         debouncedKeyword,
+        page,
         rangeInvalid,
         reloadKey,
     ]);
@@ -312,6 +307,7 @@ const Filter = () => {
     const clearKeyword = () => {
         setKeyword("");
         setDebouncedKeyword("");
+        setPage(1);
     };
 
     const clearDates = () => updateFilter({startDate: "", endDate: ""});
@@ -328,15 +324,6 @@ const Filter = () => {
     };
 
     /* ---------- Derived data ---------- */
-    const totalAmount = useMemo(
-        () => transactions.reduce((sum, t) => sum + Number(t.amount || 0), 0),
-        [transactions]
-    );
-
-    const totalPages = Math.max(1, Math.ceil(transactions.length / PAGE_SIZE));
-    const currentPage = Math.min(page, totalPages);
-    const pageItems = transactions.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-
     const dateChipLabel = () => {
         if (filters.startDate && filters.endDate) {
             return `${formatDate(filters.startDate)} – ${formatDate(filters.endDate)}`;
@@ -506,7 +493,7 @@ const Filter = () => {
                                             aria-live="polite"
                                             className="rounded-md bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600"
                                         >
-                                            {transactions.length} {transactions.length === 1 ? "transaction" : "transactions"}
+                                            {pageInfo.totalElements} {pageInfo.totalElements === 1 ? "transaction" : "transactions"}
                                         </span>
                                     )}
 
@@ -518,14 +505,14 @@ const Filter = () => {
                                     )}
                                 </div>
 
-                                {showSummary && transactions.length > 0 && (
+                                {showSummary && pageInfo.totalElements > 0 && (
                                     <div
                                         className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-semibold ${
                                             isIncome ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
                                         }`}
                                     >
                                         <span className="font-medium text-gray-500">Total</span>
-                                        <span>BDT {addThousandsSeparator(totalAmount)}</span>
+                                        <span>BDT {addThousandsSeparator(pageInfo.totalAmount)}</span>
                                     </div>
                                 )}
                             </div>
@@ -595,7 +582,7 @@ const Filter = () => {
                                                 loading ? "opacity-50" : "opacity-100"
                                             }`}
                                         >
-                                            {pageItems.map((t) => (
+                                            {transactions.map((t) => (
                                                 <TransactionInfoCard
                                                     key={`${resultType}-${t.id}`}
                                                     title={t.name}
@@ -609,12 +596,13 @@ const Filter = () => {
                                             ))}
                                         </div>
 
-                                        {transactions.length > PAGE_SIZE && (
+                                        {pageInfo.totalPages > 1 && (
                                             <Pagination
-                                                page={currentPage}
-                                                totalPages={totalPages}
-                                                total={transactions.length}
+                                                page={page}
+                                                totalPages={pageInfo.totalPages}
+                                                total={pageInfo.totalElements}
                                                 onChange={handlePageChange}
+                                                disabled={loading}
                                             />
                                         )}
                                     </>
