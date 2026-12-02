@@ -24,6 +24,7 @@ Track income and expenses, organize categories, filter transactions, and underst
 - [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
 - [Available Scripts](#available-scripts)
+- [Privacy, Terms and Your Data](#privacy-terms-and-your-data)
 - [Backend](#backend)
 - [Design System](#design-system)
 - [Roadmap](#roadmap)
@@ -49,6 +50,9 @@ The interface follows a clean, consistent SaaS dashboard style: a white surface,
 - **Advanced filtering** — Filter transactions by type, date range, keyword, and sort order
 - **Data export** — Download transactions as an `.xlsx` file and send them by email
 - **Profile management** — Update user details and upload a profile photo (Cloudinary)
+- **Privacy and data control** — Download all of your data as a ZIP, or permanently delete your account
+- **Legal pages and consent** — Public Privacy Policy and Terms pages, with required agreement at sign-up
+- **Server warm-up** — Wakes a sleeping free-tier server early and shows a short notice while it starts
 - **Feedback and safety** — Toast notifications and confirmation modals for permanent actions
 - **Responsive layout** — Works across desktop and mobile screen sizes
 
@@ -95,8 +99,8 @@ fintrackwebapp/
 │   ├── components/      # Reusable UI components (sidebar, menubar, forms, charts, lists)
 │   ├── context/         # Global application context
 │   ├── hooks/           # Reusable hooks for dashboard data, user state, and utilities
-│   ├── pages/           # Home, Income, Expense, Category, Filter, Login, Signup
-│   ├── util/            # API endpoints and helper functions
+│   ├── pages/           # Home, Income, Expense, Category, Filter, Login, Signup, Privacy, Terms
+│   ├── util/            # API endpoints, helper functions, and legalInfo.js
 │   ├── App.jsx
 │   └── main.jsx
 ├── .env                 # Local environment variables (not committed)
@@ -161,9 +165,17 @@ CLOUDINARY_UPLOAD_PRESET=your_unsigned_upload_preset
 | `npm run preview` | Preview the production build locally |
 | `npm run lint` | Run ESLint on the project |
 
+## Privacy, Terms and Your Data
+
+- Public pages at `/privacy` and `/terms`, linked from the sign-up form and the landing page footer. The contact address, the document version and the list of service providers live in `src/util/legalInfo.js`.
+- Sign-up requires agreeing to both documents; the backend stores when and to which version.
+- **Profile → Your data** downloads a ZIP with the user's data (JSON and CSV).
+- **Profile → Delete account** permanently deletes the account after a password confirmation.
+- The app calls the public `/warmup` endpoint when a page opens, so a sleeping free-tier server and database start early. Requests slower than 4 seconds show a short "starting the server" notice.
+
 ## Backend
 
-The API is built with Spring Boot, Spring Security (JWT), and MySQL / PostgreSQL.
+The API is built with Spring Boot, Spring Security (JWT), and PostgreSQL.
 Repository: [Adib-Mahfuj/FinTrack](https://github.com/Adib-Mahfuj/FinTrack)
 
 ## Design System
@@ -185,6 +197,7 @@ Interactions are kept subtle (short color transitions only). Destructive actions
 - [ ] Add automated tests
 - [ ] Add dark mode
 - [ ] Add budget goals and spending alerts
+- [x] Add privacy policy, terms, data export, and account deletion
 
 ## Contributing
 

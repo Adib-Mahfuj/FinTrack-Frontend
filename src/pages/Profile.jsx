@@ -7,6 +7,8 @@ import {Card, CardHeader} from "../components/Card.jsx";
 import Input from "../components/input.jsx";
 import Button from "../components/Button.jsx";
 import AvatarUploader from "../components/AvatarUploader.jsx";
+import DataExportCard from "../components/DataExportCard.jsx";
+import DeleteAccountCard from "../components/DeleteAccountCard.jsx";
 import {AppContext} from "../context/AppContext.jsx";
 import {useUser} from "../hooks/useUser.jsx";
 import useObjectUrl from "../hooks/useObjectUrl.js";
@@ -295,6 +297,8 @@ const Profile = () => {
                 <div className="grid max-w-3xl grid-cols-1 gap-6">
                     {user && <PersonalInfoCard key={user.id} user={user}/>}
                     <PasswordCard/>
+                    <DataExportCard/>
+                    <DeleteAccountCard/>
                 </div>
             </div>
         </Dashboard>

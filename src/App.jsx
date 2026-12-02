@@ -3,6 +3,7 @@ import {BrowserRouter, Navigate, Route, Routes, useLocation} from "react-router-
 import {LoaderCircle} from "lucide-react";
 import {Toaster} from "react-hot-toast";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import {warmUpServer} from "./util/warmUp.js";
 
 // Pages are code-split so the heavy chart library only loads when needed
 const Landing = lazy(() => import("./pages/Landing.jsx"));
@@ -16,6 +17,8 @@ const Login = lazy(() => import("./pages/Login.jsx"));
 const Signup = lazy(() => import("./pages/Signup.jsx"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword.jsx"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword.jsx"));
+const Privacy = lazy(() => import("./pages/Privacy.jsx"));
+const Terms = lazy(() => import("./pages/Terms.jsx"));
 
 const PageLoader = () => (
     <div className="flex min-h-screen items-center justify-center" role="status" aria-label="Loading">
@@ -30,6 +33,27 @@ const ScrollToTop = () => {
     useEffect(() => {
         if (!hash) window.scrollTo(0, 0);
     }, [pathname, hash]);
+
+    return null;
+};
+
+// Wakes the free-tier server and database when a page opens, on route changes and when the tab comes back.
+// The ping is throttled inside warmUpServer, so this stays cheap.
+const WarmUp = () => {
+    const {pathname} = useLocation();
+
+    useEffect(() => {
+        warmUpServer();
+    }, [pathname]);
+
+    useEffect(() => {
+        const handleVisibility = () => {
+            if (document.visibilityState === "visible") warmUpServer();
+        };
+
+        document.addEventListener("visibilitychange", handleVisibility);
+        return () => document.removeEventListener("visibilitychange", handleVisibility);
+    }, []);
 
     return null;
 };
@@ -60,6 +84,7 @@ const App = () => {
             />
             <BrowserRouter>
                 <ScrollToTop/>
+                <WarmUp/>
                 <ErrorBoundary>
                     <Suspense fallback={<PageLoader/>}>
                         <Routes>
@@ -74,6 +99,8 @@ const App = () => {
                             <Route path="/signup" element={<Signup/>}/>
                             <Route path="/forgot-password" element={<ForgotPassword/>}/>
                             <Route path="/reset-password" element={<ResetPassword/>}/>
+                            <Route path="/privacy" element={<Privacy/>}/>
+                            <Route path="/terms" element={<Terms/>}/>
                             {/* Unknown URLs go back to the root redirect */}
                             <Route path="*" element={<Navigate to="/" replace/>}/>
                         </Routes>

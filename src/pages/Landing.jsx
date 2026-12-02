@@ -214,6 +214,8 @@ const FinalCta = () => (
     </section>
 );
 
+const FOOTER_LINK = "transition-colors duration-200 hover:text-gray-900";
+
 const Footer = () => (
     <footer className="border-t border-gray-200 bg-white">
         <div className={`${CONTAINER} flex flex-col items-center justify-between gap-4 py-8 text-sm text-gray-500 sm:flex-row`}>
@@ -223,21 +225,17 @@ const Footer = () => (
                 © {new Date().getFullYear()} FinTrack. Built by {OWNER.name}.
             </p>
 
-            <div className="flex items-center gap-4">
-                <a
-                    href={OWNER.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="transition-colors duration-200 hover:text-gray-900"
-                >
+            <div className="flex flex-wrap items-center justify-center gap-4">
+                <Link to="/privacy" className={FOOTER_LINK}>
+                    Privacy
+                </Link>
+                <Link to="/terms" className={FOOTER_LINK}>
+                    Terms
+                </Link>
+                <a href={OWNER.github} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>
                     GitHub
                 </a>
-                <a
-                    href={OWNER.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="transition-colors duration-200 hover:text-gray-900"
-                >
+                <a href={OWNER.linkedin} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>
                     LinkedIn
                 </a>
             </div>

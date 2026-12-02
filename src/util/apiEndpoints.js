@@ -27,9 +27,14 @@ export const API_ENDPOINTS = {
     FORGOT_PASSWORD: "/forgot-password",
     RESET_PASSWORD: "/reset-password",
 
+    // Public; wakes the server and the database on a free hosting plan
+    WARMUP: "/warmup",
+
     GET_USER_INFO: "/profile",
     UPDATE_PROFILE: "/profile",
     CHANGE_PASSWORD: "/profile/password",
+    EXPORT_DATA: "/profile/export",
+    DELETE_ACCOUNT: "/profile/delete",
 
     GET_ALL_CATEGORIES: "/categories",
     ADD_CATEGORY: "/categories",
