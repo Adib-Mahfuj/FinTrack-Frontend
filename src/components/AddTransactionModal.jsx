@@ -6,6 +6,7 @@ import AddTransactionForm from "./AddTransactionForm.jsx";
 import axiosConfig from "../util/axiosConfig.jsx";
 import {API_ENDPOINTS} from "../util/apiEndpoints.js";
 import {TRANSACTION_TYPES} from "../util/transactionTypes.js";
+import {notifyBudgetStatus} from "../util/budget.js";
 
 // Self-contained "add income / add expense" flow, reused by the dashboard and both pages
 const AddTransactionModal = ({type, isOpen, onClose, onSuccess}) => {
@@ -50,6 +51,11 @@ const AddTransactionModal = ({type, isOpen, onClose, onSuccess}) => {
                 toast.success(`${config.label} added successfully`);
                 onClose();
                 onSuccess?.();
+
+                // Fire and forget: warns when this expense pushed a monthly budget over 80% or 100%
+                if (type === "expense") {
+                    notifyBudgetStatus({categoryId: values.categoryId, amount: values.amount, date: values.date});
+                }
             }
         } catch (error) {
             console.error(`Error adding ${config.noun}`, error);

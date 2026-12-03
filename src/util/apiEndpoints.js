@@ -44,6 +44,10 @@ export const API_ENDPOINTS = {
     UPDATE_CATEGORY: (categoryId) => `/categories/${categoryId}`,
     DELETE_CATEGORY: (categoryId) => `/categories/${categoryId}`,
 
+    // Monthly budgets; every call answers with the refreshed overview
+    BUDGETS: "/budgets",
+    BUDGET: (budgetId) => `/budgets/${budgetId}`,
+
     GET_ALL_INCOMES: "/incomes",
     GET_ALL_EXPENSES: "/expenses",
 

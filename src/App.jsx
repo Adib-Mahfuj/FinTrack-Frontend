@@ -11,6 +11,7 @@ const Home = lazy(() => import("./pages/Home.jsx"));
 const Income = lazy(() => import("./pages/Income.jsx"));
 const Expense = lazy(() => import("./pages/Expense.jsx"));
 const Category = lazy(() => import("./pages/Category.jsx"));
+const Budgets = lazy(() => import("./pages/Budgets.jsx"));
 const Filter = lazy(() => import("./pages/Filter.jsx"));
 const Settings = lazy(() => import("./pages/Settings.jsx"));
 const Profile = lazy(() => import("./pages/Profile.jsx"));
@@ -94,6 +95,7 @@ const App = () => {
                             <Route path="/income" element={<Income/>}/>
                             <Route path="/expense" element={<Expense/>}/>
                             <Route path="/category" element={<Category/>}/>
+                            <Route path="/budgets" element={<Budgets/>}/>
                             <Route path="/filter" element={<Filter/>}/>
                             <Route path="/settings" element={<Settings/>}/>
                             <Route path="/profile" element={<Profile/>}/>

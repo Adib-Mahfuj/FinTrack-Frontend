@@ -14,7 +14,8 @@ const VARIANTS = {
 const NAV_SECTIONS = [
     {title: null, labels: ["Dashboard"]},
     {title: "Transactions", labels: ["Income", "Expense", "Filter"]},
-    {title: "Organize", labels: ["Category"]},
+    {title: "Organize", labels: ["Category", "Budgets"]},
+    {title: "Account", labels: ["Settings"]},
 ];
 
 const buildSections = () => {
