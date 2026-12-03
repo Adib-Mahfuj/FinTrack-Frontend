@@ -1,22 +1,25 @@
+import {formatMoney, formatNumber} from "./currencySettings.js";
+
+// Components import the currency helpers from here
+export {getCurrencyGap, getCurrencyLabel} from "./currencySettings.js";
+
 // Colors shared by every chart
 export const CHART_COLORS = {
     income: "#059669", // emerald-600
     expense: "#dc2626", // red-600
 };
 
+// Groups digits the way the user chose in Settings (e.g. 1,00,000 or 100,000)
 export const addThousandsSeparator = (num) => {
     if (num === null || num === undefined || num === "" || isNaN(Number(num))) {
         return "";
     }
 
-    return Number(num).toLocaleString("en-IN");
+    return formatNumber(num);
 };
 
-// Formats an amount as "BDT 1,00,000" (negative values: "-BDT 5,000")
-export const formatCurrency = (amount) => {
-    const value = Number(amount) || 0;
-    return `${value < 0 ? "-" : ""}BDT ${addThousandsSeparator(Math.abs(value))}`;
-};
+// Formats an amount with the chosen currency, e.g. "BDT 1,00,000" (negative values: "-BDT 5,000")
+export const formatCurrency = (amount) => formatMoney(amount);
 
 // Compact notation for chart axes, e.g. 50000 -> "50K", 100000 -> "100K"
 export const formatCompactNumber = (num) =>

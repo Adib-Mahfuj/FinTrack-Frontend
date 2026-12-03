@@ -1,5 +1,5 @@
 import {Card, CardHeader} from "./Card.jsx";
-import {addThousandsSeparator} from "../util/util.js";
+import {formatCurrency} from "../util/util.js";
 
 const BAR_TONES = {
     emerald: "bg-emerald-500",
@@ -37,7 +37,7 @@ const CategoryBreakdown = ({title, subtitle, items = [], tone = "red", emptyText
                                         <span className="truncate font-medium text-gray-700">{item.name}</span>
                                         <span className="shrink-0 text-gray-500">
                                             <span className="font-medium text-gray-900">
-                                                BDT {addThousandsSeparator(item.amount)}
+                                                {formatCurrency(item.amount)}
                                             </span>
                                             {" · "}
                                             {share.toFixed(0)}%

@@ -10,7 +10,7 @@ import {useSearchParams} from "react-router-dom";
 import axios from "axios";
 import axiosConfig from "../util/axiosConfig.jsx";
 import {API_ENDPOINTS} from "../util/apiEndpoints.js";
-import {addThousandsSeparator} from "../util/util.js";
+import {formatCurrency} from "../util/util.js";
 import {categoryLabel} from "../util/summary.js";
 import {PAGE_SIZE, toPageData} from "../util/transactionApi.js";
 import moment from "moment";
@@ -512,7 +512,7 @@ const Filter = () => {
                                         }`}
                                     >
                                         <span className="font-medium text-gray-500">Total</span>
-                                        <span>BDT {addThousandsSeparator(pageInfo.totalAmount)}</span>
+                                        <span>{formatCurrency(pageInfo.totalAmount)}</span>
                                     </div>
                                 )}
                             </div>

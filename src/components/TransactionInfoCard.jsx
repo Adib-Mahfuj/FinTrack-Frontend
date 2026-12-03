@@ -1,5 +1,5 @@
 import {Trash2, TrendingDown, TrendingUp} from "lucide-react";
-import {addThousandsSeparator} from "../util/util.js";
+import {addThousandsSeparator, getCurrencyGap, getCurrencyLabel} from "../util/util.js";
 import IconTile from "./IconTile.jsx";
 
 // The pill background only appears from the sm breakpoint up; on phones the amount is plain colored text
@@ -32,7 +32,8 @@ const TransactionInfoCard = ({icon, title, category, date, amount, type, hideDel
                 <div className={`flex items-center gap-2 rounded-md sm:px-3 sm:py-1.5 ${AMOUNT_STYLES[type] ?? AMOUNT_STYLES.expense}`}>
                     <h6 className="text-sm font-semibold">
                         {isIncome ? "+" : "-"}
-                        <span className="font-medium text-gray-500">BDT</span>{" "}
+                        <span className="font-medium text-gray-500">{getCurrencyLabel()}</span>
+                        {getCurrencyGap()}
                         {addThousandsSeparator(amount)}
                     </h6>
                     <TrendIcon size={15} className="hidden sm:block"/>

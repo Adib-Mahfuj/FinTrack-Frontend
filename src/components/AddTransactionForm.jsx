@@ -5,6 +5,7 @@ import Button from "./Button.jsx";
 import {useModal} from "./Modal.jsx";
 import {getLocalDateString} from "../util/dateUtil.js";
 import {canAutoFocus} from "../util/device.js";
+import {getCurrencyLabel} from "../util/util.js";
 
 const MAX_NAME_LENGTH = 100;
 
@@ -118,7 +119,7 @@ const AddTransactionForm = ({
                     label="Amount"
                     placeholder="0.00"
                     type="number"
-                    prefix="BDT"
+                    prefix={getCurrencyLabel()}
                     min="0"
                     step="0.01"
                     inputMode="decimal"

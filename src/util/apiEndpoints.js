@@ -36,6 +36,9 @@ export const API_ENDPOINTS = {
     EXPORT_DATA: "/profile/export",
     DELETE_ACCOUNT: "/profile/delete",
 
+    // Currency, number format and first day of the week
+    SETTINGS: "/settings",
+
     GET_ALL_CATEGORIES: "/categories",
     ADD_CATEGORY: "/categories",
     UPDATE_CATEGORY: (categoryId) => `/categories/${categoryId}`,
