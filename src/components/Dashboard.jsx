@@ -4,11 +4,14 @@ import Menubar from "./Menubar.jsx";
 import Sidebar from "./Sidebar.jsx";
 import {AppContext} from "../context/AppContext.jsx";
 import {useSettingsLoader, useSettingsVersion} from "../hooks/useSettings.js";
+import {useRecurringCatchUp} from "../hooks/useRecurringCatchUp.js";
 
 // App shell: top bar, desktop sidebar and the page content area
 const Dashboard = ({children, activeMenu}) => {
     const {user} = useContext(AppContext);
     const settingsReady = useSettingsLoader(user?.id);
+    // Due recurring transactions are created before any page loads its lists
+    const recurringReady = useRecurringCatchUp(user?.id);
     const settingsVersion = useSettingsVersion();
 
     // Keep the browser tab title in sync with the current page
@@ -20,7 +23,7 @@ const Dashboard = ({children, activeMenu}) => {
         <div className="min-h-screen">
             <Menubar activeMenu={activeMenu}/>
 
-            {user && settingsReady ? (
+            {user && settingsReady && recurringReady ? (
                 <div className="flex">
                     {/* Below the lg breakpoint the sidebar is a drawer (see Menubar) */}
                     <div className="hidden lg:block">

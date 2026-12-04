@@ -48,6 +48,14 @@ export const API_ENDPOINTS = {
     BUDGETS: "/budgets",
     BUDGET: (budgetId) => `/budgets/${budgetId}`,
 
+    // Recurring rules; every call answers with { rules, created }
+    RECURRING: "/recurring-rules",
+    RECURRING_RULE: (ruleId) => `/recurring-rules/${ruleId}`,
+    RECURRING_PAUSE: (ruleId) => `/recurring-rules/${ruleId}/pause`,
+    RECURRING_RESUME: (ruleId) => `/recurring-rules/${ruleId}/resume`,
+    // Creates the transactions that are due; called once a day when the app opens
+    RECURRING_CATCH_UP: "/recurring-rules/catch-up",
+
     GET_ALL_INCOMES: "/incomes",
     GET_ALL_EXPENSES: "/expenses",
 

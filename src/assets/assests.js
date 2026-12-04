@@ -1,6 +1,6 @@
 import login_bg from "./login_bg.jpeg";
 import logo from "./logo.png";
-import {Coins, FunnelPlus, LayoutDashboard, List, PiggyBank, Settings, Wallet} from "lucide-react";
+import {Coins, FunnelPlus, LayoutDashboard, List, PiggyBank, Repeat, Settings, Wallet} from "lucide-react";
 
 export const assets = {
     logo,
@@ -49,5 +49,11 @@ export const SIDE_BAR_DATA = [
         label: "Settings",
         icon: Settings,
         path: "/settings",
+    },
+    {
+        id: "08",
+        label: "Recurring",
+        icon: Repeat,
+        path: "/recurring",
     },
 ];

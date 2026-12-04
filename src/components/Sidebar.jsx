@@ -13,7 +13,7 @@ const VARIANTS = {
 // Sections are matched against the menu labels in SIDE_BAR_DATA
 const NAV_SECTIONS = [
     {title: null, labels: ["Dashboard"]},
-    {title: "Transactions", labels: ["Income", "Expense", "Filter"]},
+    {title: "Transactions", labels: ["Income", "Expense", "Recurring", "Filter"]},
     {title: "Organize", labels: ["Category", "Budgets"]},
     {title: "Account", labels: ["Settings"]},
 ];
