@@ -9,6 +9,7 @@ import DeleteAlert from "../components/DeleteAlert.jsx";
 import RecurringCard from "../components/RecurringCard.jsx";
 import RecurringFormModal from "../components/RecurringFormModal.jsx";
 import {useRecurring} from "../hooks/useRecurring.js";
+import {useUser} from "../hooks/useUser.jsx";
 import {monthlyEquivalent} from "../util/recurring.js";
 import {formatCurrency} from "../util/util.js";
 
@@ -77,6 +78,9 @@ const EmptyState = ({onAdd}) => (
 );
 
 const Recurring = () => {
+    // Loads the signed-in user after a refresh; without it the Dashboard shell never leaves its spinner
+    useUser();
+
     const {overview, categories, loading, error, reload, createRule, updateRule, toggleRule, deleteRule} = useRecurring();
     const [formState, setFormState] = useState({open: false, rule: null});
     const [deleteTarget, setDeleteTarget] = useState(null);

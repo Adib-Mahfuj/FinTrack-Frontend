@@ -10,6 +10,7 @@ import DeleteAlert from "../components/DeleteAlert.jsx";
 import BudgetCard, {BudgetProgress} from "../components/BudgetCard.jsx";
 import BudgetFormModal from "../components/BudgetFormModal.jsx";
 import {useBudgets} from "../hooks/useBudgets.js";
+import {useUser} from "../hooks/useUser.jsx";
 import {LEVEL_STYLES} from "../util/budget.js";
 import {formatCurrency} from "../util/util.js";
 
@@ -96,6 +97,9 @@ const EmptyState = ({onAdd}) => (
 );
 
 const Budgets = () => {
+    // Loads the signed-in user after a refresh; without it the Dashboard shell never leaves its spinner
+    useUser();
+
     const {overview, categories, loading, error, reload, createBudget, updateBudget, deleteBudget} = useBudgets();
     const [formState, setFormState] = useState({open: false, budget: null});
     const [deleteTarget, setDeleteTarget] = useState(null);
