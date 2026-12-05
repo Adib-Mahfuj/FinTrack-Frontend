@@ -15,6 +15,7 @@ const Budgets = lazy(() => import("./pages/Budgets.jsx"));
 const Recurring = lazy(() => import("./pages/Recurring.jsx"));
 const Filter = lazy(() => import("./pages/Filter.jsx"));
 const Settings = lazy(() => import("./pages/Settings.jsx"));
+const Welcome = lazy(() => import("./pages/Welcome.jsx"));
 const Profile = lazy(() => import("./pages/Profile.jsx"));
 const Login = lazy(() => import("./pages/Login.jsx"));
 const Signup = lazy(() => import("./pages/Signup.jsx"));
@@ -100,6 +101,7 @@ const App = () => {
                             <Route path="/recurring" element={<Recurring/>}/>
                             <Route path="/filter" element={<Filter/>}/>
                             <Route path="/settings" element={<Settings/>}/>
+                            <Route path="/welcome" element={<Welcome/>}/>
                             <Route path="/profile" element={<Profile/>}/>
                             <Route path="/login" element={<Login/>}/>
                             <Route path="/signup" element={<Signup/>}/>

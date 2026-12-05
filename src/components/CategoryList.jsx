@@ -85,6 +85,7 @@ const CategoryGroup = ({
                            loading,
                            hasQuery,
                            onAdd,
+                           onAddStarter,
                            onEdit,
                            onDelete,
                        }) => {
@@ -104,9 +105,16 @@ const CategoryGroup = ({
                 </div>
                 <p className="text-sm font-medium text-gray-900">No {group.type} categories yet</p>
                 <p className="mt-1 text-sm text-gray-500">Add one to start organizing your {group.type}.</p>
-                <Button className="mt-4" variant="secondary" icon={Plus} onClick={() => onAdd(group.type)}>
-                    Add {group.title.toLowerCase()} category
-                </Button>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+                    <Button variant="secondary" icon={Plus} onClick={() => onAdd(group.type)}>
+                        Add {group.title.toLowerCase()} category
+                    </Button>
+                    {onAddStarter && (
+                        <Button variant="ghost" onClick={() => onAddStarter(group.type)}>
+                            Add starter set
+                        </Button>
+                    )}
+                </div>
             </div>
         );
     } else {
@@ -158,6 +166,7 @@ const CategoryList = ({
                           error = false,
                           onRetry,
                           onAddCategory,
+                          onAddStarterCategories,
                           onEditCategory,
                           onDeleteCategory,
                       }) => {
@@ -217,6 +226,7 @@ const CategoryList = ({
                             loading={loading && !hasData}
                             hasQuery={Boolean(query)}
                             onAdd={onAddCategory}
+                            onAddStarter={onAddStarterCategories}
                             onEdit={onEditCategory}
                             onDelete={onDeleteCategory}
                         />

@@ -91,6 +91,18 @@ const Category = () => {
         }
     }
 
+    // Adds the missing starter categories of one type (the user chose it on an empty list)
+    const handleAddStarterCategories = async (type) => {
+        try {
+            await axiosConfig.post(API_ENDPOINTS.STARTER_CATEGORIES, null, {params: {type}});
+            toast.success("Starter categories added.");
+            fetchCategoryDetails();
+        } catch (error) {
+            console.error('Error adding starter categories: ', error);
+            toast.error(error.response?.data?.message || "Failed to add starter categories.");
+        }
+    }
+
     const handleEditCategory = (categoryToEdit) => {
         setSelectedCategory(categoryToEdit);
         setOpenEditCategoryModal(true);
@@ -169,6 +181,7 @@ const Category = () => {
                     error={fetchFailed}
                     onRetry={fetchCategoryDetails}
                     onAddCategory={setAddType}
+                    onAddStarterCategories={handleAddStarterCategories}
                     onEditCategory={handleEditCategory}
                     onDeleteCategory={setCategoryToDelete}
                 />

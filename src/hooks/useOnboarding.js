@@ -8,10 +8,12 @@ import {getErrorMessage} from "../util/errorMessage.js";
 const isComplete = (status) =>
     status.hasTransaction && status.hasBudget && status.hasRecurring && status.currencyChosen;
 
-// State of the getting-started checklist. The server derives every step from the user's real data and stores
-// only "dismissed". A failed load simply hides the checklist: it is never worth blocking the dashboard for.
+// State of the welcome setup and the getting-started checklist. The server derives every checklist step from
+// the user's real data and stores only "welcomeCompleted" and "dismissed". A failed load never blocks the app:
+// the checklist stays hidden and the welcome page lets the user through (see loadFailed).
 const useOnboarding = () => {
     const [status, setStatus] = useState(null);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
@@ -19,10 +21,14 @@ const useOnboarding = () => {
 
         axiosConfig
             .get(API_ENDPOINTS.ONBOARDING, {signal: controller.signal})
-            .then(({data}) => setStatus(data))
+            .then(({data}) => {
+                setStatus(data);
+                setLoadFailed(false);
+            })
             .catch((error) => {
                 if (axios.isCancel(error)) return;
                 console.error("Failed to load the onboarding status", error);
+                setLoadFailed(true);
             });
 
         return () => controller.abort();
@@ -43,9 +49,23 @@ const useOnboarding = () => {
         }
     }, []);
 
-    const visible = Boolean(status) && !status.dismissed && !isComplete(status);
+    // Marks the welcome setup as done (finished or skipped). Returns true when the server saved it.
+    const completeWelcome = useCallback(async () => {
+        try {
+            const {data} = await axiosConfig.post(API_ENDPOINTS.ONBOARDING_WELCOME_COMPLETE);
+            setStatus(data);
+            return true;
+        } catch (error) {
+            console.error("Failed to finish the welcome setup", error);
+            toast.error(getErrorMessage(error, "Could not finish the setup. Please try again."));
+            return false;
+        }
+    }, []);
 
-    return {status, visible, reload, dismiss};
+    const visible = Boolean(status) && !status.dismissed && !isComplete(status);
+    const needsWelcome = Boolean(status) && !status.welcomeCompleted;
+
+    return {status, loadFailed, visible, needsWelcome, reload, dismiss, completeWelcome};
 };
 
 export default useOnboarding;

@@ -1,40 +1,16 @@
-import {useEffect, useState} from "react";
-import axios from "axios";
 import toast from "react-hot-toast";
 import Modal from "./Modal.jsx";
 import AddTransactionForm from "./AddTransactionForm.jsx";
 import axiosConfig from "../util/axiosConfig.jsx";
-import {API_ENDPOINTS} from "../util/apiEndpoints.js";
+import useCategoriesByType from "../hooks/useCategoriesByType.js";
 import {TRANSACTION_TYPES} from "../util/transactionTypes.js";
 import {notifyBudgetStatus} from "../util/budget.js";
 
 // Self-contained "add income / add expense" flow, reused by the dashboard and both pages
 const AddTransactionModal = ({type, isOpen, onClose, onSuccess}) => {
     const config = TRANSACTION_TYPES[type];
-    const [categories, setCategories] = useState([]);
-    const [categoriesLoading, setCategoriesLoading] = useState(false);
-
-    // Re-fetch categories every time the modal opens so new categories show up immediately
-    useEffect(() => {
-        if (!isOpen) return;
-
-        const controller = new AbortController();
-        setCategoriesLoading(true);
-
-        axiosConfig
-            .get(API_ENDPOINTS.CATEGORY_BY_TYPE(type), {signal: controller.signal})
-            .then((response) => setCategories(Array.isArray(response.data) ? response.data : []))
-            .catch((error) => {
-                if (axios.isCancel(error)) return;
-                console.error(`Failed to fetch ${config.noun} categories`, error);
-                toast.error(error.response?.data?.message || `Failed to fetch ${config.noun} categories`);
-            })
-            .finally(() => {
-                if (!controller.signal.aborted) setCategoriesLoading(false);
-            });
-
-        return () => controller.abort();
-    }, [isOpen, type, config.noun]);
+    // Re-fetched every time the modal opens, so new categories show up immediately
+    const {categories, loading: categoriesLoading, addStarterCategories} = useCategoriesByType(type, isOpen);
 
     // The form validates inline, so this only talks to the API
     const handleSubmit = async (values) => {
@@ -74,6 +50,7 @@ const AddTransactionModal = ({type, isOpen, onClose, onSuccess}) => {
                 namePlaceholder={config.namePlaceholder}
                 submitLabel={config.addLabel}
                 preferredCategoryName={config.preferredCategoryName}
+                onAddStarterCategories={addStarterCategories}
             />
         </Modal>
     );

@@ -42,8 +42,12 @@ export const API_ENDPOINTS = {
     // Getting-started checklist: GET reads its state, POST hides it for good
     ONBOARDING: "/onboarding",
     ONBOARDING_DISMISS: "/onboarding/dismiss",
+    // Called when the user finishes or skips the welcome setup
+    ONBOARDING_WELCOME_COMPLETE: "/onboarding/welcome-complete",
 
     GET_ALL_CATEGORIES: "/categories",
+    // Adds the missing starter categories; ?type=income|expense limits it to one type
+    STARTER_CATEGORIES: "/categories/starter",
     ADD_CATEGORY: "/categories",
     UPDATE_CATEGORY: (categoryId) => `/categories/${categoryId}`,
     DELETE_CATEGORY: (categoryId) => `/categories/${categoryId}`,

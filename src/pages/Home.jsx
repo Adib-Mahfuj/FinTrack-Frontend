@@ -1,5 +1,5 @@
 import {useCallback, useMemo, useState} from "react";
-import {Link} from "react-router-dom";
+import {Link, Navigate} from "react-router-dom";
 import moment from "moment";
 import {PiggyBank, Plus, RefreshCw, TrendingDown, TrendingUp, Wallet} from "lucide-react";
 import Dashboard from "../components/Dashboard.jsx";
@@ -57,6 +57,7 @@ const DashboardContent = () => {
     const {
         status: onboarding,
         visible: showOnboarding,
+        needsWelcome,
         reload: reloadOnboarding,
         dismiss: dismissOnboarding,
     } = useOnboarding();
@@ -95,6 +96,9 @@ const DashboardContent = () => {
     const expenseBreakdown = useMemo(() => groupByCategory(expenses), [expenses]);
     const incomeBreakdown = useMemo(() => groupByCategory(incomes), [incomes]);
     const recent = useMemo(() => getRecentTransactions(incomes, expenses), [incomes, expenses]);
+
+    // A new account starts with the welcome setup instead of an empty dashboard
+    if (needsWelcome) return <Navigate to="/welcome" replace/>;
 
     return (
         <div className="my-5 mx-auto">
@@ -278,8 +282,10 @@ const DashboardContent = () => {
             )}
 
             {/* Quick add modals; the dashboard refreshes in place after a save */}
-            <AddTransactionModal type="income" isOpen={addType === "income"} onClose={closeAddModal} onSuccess={reload}/>
-            <AddTransactionModal type="expense" isOpen={addType === "expense"} onClose={closeAddModal} onSuccess={reload}/>
+            <AddTransactionModal type="income" isOpen={addType === "income"} onClose={closeAddModal}
+                                 onSuccess={reload}/>
+            <AddTransactionModal type="expense" isOpen={addType === "expense"} onClose={closeAddModal}
+                                 onSuccess={reload}/>
         </div>
     );
 };

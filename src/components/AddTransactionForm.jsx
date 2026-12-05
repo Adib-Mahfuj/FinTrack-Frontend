@@ -33,6 +33,7 @@ const AddTransactionForm = ({
                                 namePlaceholder,
                                 submitLabel,
                                 preferredCategoryName,
+                                onAddStarterCategories,
                             }) => {
     const {onClose} = useModal();
     const [transaction, setTransaction] = useState(() => ({
@@ -44,6 +45,7 @@ const AddTransactionForm = ({
     }));
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
+    const [starterLoading, setStarterLoading] = useState(false);
 
     const hasCategories = categories.length > 0;
     const categoryOptions = hasCategories
@@ -59,6 +61,18 @@ const AddTransactionForm = ({
     const handleChange = (key, value) => {
         setTransaction((prev) => ({...prev, [key]: value}));
         setErrors((prev) => ({...prev, [key]: undefined}));
+    };
+
+    // Offered when this type has no category at all, so the form is never a dead end
+    const canAddStarter = !hasCategories && !categoriesLoading && Boolean(onAddStarterCategories);
+
+    const handleAddStarter = async () => {
+        setStarterLoading(true);
+        try {
+            await onAddStarterCategories();
+        } finally {
+            setStarterLoading(false);
+        }
     };
 
     const handleSubmit = async (event) => {
@@ -107,10 +121,25 @@ const AddTransactionForm = ({
                 error={errors.categoryId}
                 helperText={
                     !hasCategories && !categoriesLoading
-                        ? `No ${type} categories yet. Create one on the Category page first.`
+                        ? canAddStarter
+                            ? `No ${type} categories yet. Add a starter set, or create your own on the Category page.`
+                            : `No ${type} categories yet. Create one on the Category page first.`
                         : undefined
                 }
             />
+
+            {canAddStarter && (
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    className="-mt-2 mb-4"
+                    loading={starterLoading}
+                    loadingText="Adding..."
+                    onClick={handleAddStarter}
+                >
+                    Add starter {type} categories
+                </Button>
+            )}
 
             <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
                 <Input
