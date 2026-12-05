@@ -6,6 +6,7 @@ import Dashboard from "../components/Dashboard.jsx";
 import {useUser} from "../hooks/useUser.jsx";
 import useDashboardData from "../hooks/useDashboardData.js";
 import useDashboardInsights from "../hooks/useDashboardInsights.js";
+import useOnboarding from "../hooks/useOnboarding.js";
 import {Card, CardHeader} from "../components/Card.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import Button from "../components/Button.jsx";
@@ -13,6 +14,7 @@ import StatCard from "../components/StatCard.jsx";
 import CashFlowChart from "../components/CashFlowChart.jsx";
 import CategoryBreakdown from "../components/CategoryBreakdown.jsx";
 import TrendChart from "../components/TrendChart.jsx";
+import OnboardingChecklist from "../components/OnboardingChecklist.jsx";
 import {BudgetWatchCard, OutlookCard, SavingsRateCard, TopCategoryCard} from "../components/InsightCards.jsx";
 import TransactionInfoCard from "../components/TransactionInfoCard.jsx";
 import AddTransactionModal from "../components/AddTransactionModal.jsx";
@@ -52,16 +54,23 @@ const DashboardContent = () => {
         error: insightsError,
         reload: reloadInsights,
     } = useDashboardInsights();
+    const {
+        status: onboarding,
+        visible: showOnboarding,
+        reload: reloadOnboarding,
+        dismiss: dismissOnboarding,
+    } = useOnboarding();
     const [addType, setAddType] = useState(null); // "income" | "expense" | null
     const monthLabel = moment().format("MMMM YYYY");
 
     const closeAddModal = () => setAddType(null);
 
-    // A saved transaction changes both the lists and the insights
+    // A saved transaction changes the lists, the insights and the checklist
     const reload = useCallback(() => {
         reloadData();
         reloadInsights();
-    }, [reloadData, reloadInsights]);
+        reloadOnboarding();
+    }, [reloadData, reloadInsights, reloadOnboarding]);
 
     // This month's KPIs. The server numbers win; the lists are the fallback when the insights failed.
     // The changes compare with the same days of last month (null when last month has nothing to compare with).
@@ -116,6 +125,16 @@ const DashboardContent = () => {
                 </Card>
             ) : (
                 <div className="grid grid-cols-1 gap-6">
+                    {/* First-run checklist; hides itself once every step is done or the user dismisses it */}
+                    {showOnboarding && (
+                        <OnboardingChecklist
+                            status={onboarding}
+                            onDismiss={dismissOnboarding}
+                            onAddIncome={() => setAddType("income")}
+                            onAddExpense={() => setAddType("expense")}
+                        />
+                    )}
+
                     {/* KPI cards */}
                     <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                         <StatCard

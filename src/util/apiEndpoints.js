@@ -39,6 +39,10 @@ export const API_ENDPOINTS = {
     // Currency, number format and first day of the week
     SETTINGS: "/settings",
 
+    // Getting-started checklist: GET reads its state, POST hides it for good
+    ONBOARDING: "/onboarding",
+    ONBOARDING_DISMISS: "/onboarding/dismiss",
+
     GET_ALL_CATEGORIES: "/categories",
     ADD_CATEGORY: "/categories",
     UPDATE_CATEGORY: (categoryId) => `/categories/${categoryId}`,
