@@ -1,9 +1,10 @@
 import {useEffect, useState} from "react";
 import {Navigate, useNavigate} from "react-router-dom";
-import {Check, LoaderCircle} from "lucide-react";
+import {LoaderCircle} from "lucide-react";
 import toast from "react-hot-toast";
 import AddTransactionForm from "../components/AddTransactionForm.jsx";
 import OptionGroup from "../components/OptionGroup.jsx";
+import SegmentedControl from "../components/SegmentedControl.jsx";
 import Input from "../components/input.jsx";
 import Button from "../components/Button.jsx";
 import {assets} from "../assets/assests.js";
@@ -34,46 +35,52 @@ const CURRENCY_OPTIONS = CURRENCIES.map((currency) => ({
 }));
 
 const TYPE_OPTIONS = [
-    {label: "Expense", value: "expense", active: "border-red-600 bg-red-50 text-red-700"},
-    {label: "Income", value: "income", active: "border-emerald-600 bg-emerald-50 text-emerald-700"},
+    {label: "Expense", value: "expense", activeClass: "text-red-700"},
+    {label: "Income", value: "income", activeClass: "text-emerald-700"},
 ];
 
 // Lakh/crore grouping is the habit in South Asia, thousands grouping elsewhere
 const SOUTH_ASIAN_CURRENCIES = ["BDT", "INR"];
 const suggestedFormat = (code) => (SOUTH_ASIAN_CURRENCIES.includes(code) ? "SOUTH_ASIAN" : "INTERNATIONAL");
 
-const StepIndicator = ({current}) => (
-    <ol className="flex items-center justify-center gap-3" aria-label="Setup progress">
-        {STEPS.map((label, index) => {
-            const number = index + 1;
-            const done = number < current;
-            const active = number === current;
+const StepProgress = ({current}) => (
+    <div>
+        <div className="flex items-center justify-between text-sm">
+            <span className="font-medium text-slate-900">
+                Step {current} of {STEPS.length}
+            </span>
+            <span className="text-slate-600">{STEPS[current - 1]}</span>
+        </div>
 
-            return (
-                <li key={label} className="flex items-center gap-3" aria-current={active ? "step" : undefined}>
-                    {index > 0 && <span className={`h-px w-8 sm:w-12 ${done || active ? "bg-blue-600" : "bg-gray-300"}`}/>}
-                    <span className="flex items-center gap-2">
-                        <span
-                            className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
-                                done || active ? "bg-blue-600 text-white" : "border border-gray-300 text-gray-500"
-                            }`}
-                        >
-                            {done ? <Check size={14} aria-hidden="true"/> : number}
-                        </span>
-                        <span
-                            className={`text-sm font-medium ${active ? "text-gray-900" : "hidden text-gray-500 sm:inline"}`}
-                        >
-                            {label}
-                        </span>
-                    </span>
-                </li>
-            );
-        })}
-    </ol>
+        <div
+            className="mt-2 grid grid-cols-2 gap-2"
+            role="progressbar"
+            aria-label="Setup progress"
+            aria-valuemin={1}
+            aria-valuemax={STEPS.length}
+            aria-valuenow={current}
+        >
+            {STEPS.map((label, index) => (
+                <span
+                    key={label}
+                    className={`h-1.5 rounded-full transition-colors duration-300 ${
+                        index < current ? "bg-blue-600" : "bg-blue-200/70"
+                    }`}
+                />
+            ))}
+        </div>
+    </div>
+);
+
+const StepHeader = ({title, subtitle}) => (
+    <header className="mb-5">
+        <h1 className="text-xl font-semibold tracking-tight text-gray-900 sm:text-2xl">{title}</h1>
+        <p className="mt-1 text-sm text-gray-500">{subtitle}</p>
+    </header>
 );
 
 // Step 1: currency and number format. Saving also marks the "check your currency" checklist step as done.
-const CurrencyStep = ({userId, onDone}) => {
+const CurrencyStep = ({userId, firstName, onDone}) => {
     const saved = useSettings();
     const [draft, setDraft] = useState({currencyCode: saved.currencyCode, numberFormat: saved.numberFormat});
     const [saving, setSaving] = useState(false);
@@ -100,10 +107,10 @@ const CurrencyStep = ({userId, onDone}) => {
 
     return (
         <>
-            <h2 className="text-xl font-semibold text-gray-900">Choose your currency</h2>
-            <p className="mt-1 mb-6 text-sm text-gray-500">
-                Used for every amount in the app. You can change it later in Settings.
-            </p>
+            <StepHeader
+                title={firstName ? `Welcome, ${firstName}` : "Welcome to FinTrack"}
+                subtitle="Choose the currency and number format you use. You can change them later in Settings."
+            />
 
             <Input
                 label="Currency"
@@ -123,7 +130,7 @@ const CurrencyStep = ({userId, onDone}) => {
                 }))}
             />
 
-            <p className="mb-6 rounded-lg bg-blue-50/60 px-3 py-2.5 text-sm text-slate-600">
+            <p className="mb-5 rounded-lg bg-blue-50/60 px-3 py-2.5 text-sm text-slate-600">
                 Your amounts will look like{" "}
                 <span className="font-semibold text-slate-900">{formatMoneyWith(preview, 125000)}</span>
             </p>
@@ -135,7 +142,7 @@ const CurrencyStep = ({userId, onDone}) => {
     );
 };
 
-// Step 2: the first transaction, with the same form as everywhere else
+// Step 2: the first transaction, with the same form as everywhere else (compact layout)
 const TransactionStep = ({onFinish}) => {
     const [type, setType] = useState("expense");
     const config = TRANSACTION_TYPES[type];
@@ -163,35 +170,24 @@ const TransactionStep = ({onFinish}) => {
 
     return (
         <>
-            <h2 className="text-xl font-semibold text-gray-900">Add your first transaction</h2>
-            <p className="mt-1 mb-6 text-sm text-gray-500">
-                A recent expense or your salary is perfect. You can edit or delete it later.
-            </p>
+            <StepHeader
+                title="Add your first transaction"
+                subtitle="A recent expense or your salary is perfect. You can edit or delete it later."
+            />
 
-            <div className="mb-5 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Transaction type">
-                {TYPE_OPTIONS.map((option) => {
-                    const selected = type === option.value;
-
-                    return (
-                        <button
-                            key={option.value}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            onClick={() => setType(option.value)}
-                            className={`cursor-pointer rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors duration-200
-                                focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2
-                                ${selected ? option.active : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"}`}
-                        >
-                            {option.label}
-                        </button>
-                    );
-                })}
-            </div>
+            <SegmentedControl
+                label="Transaction type"
+                size="lg"
+                className="mb-5"
+                options={TYPE_OPTIONS}
+                value={type}
+                onChange={setType}
+            />
 
             {/* The key resets the form when the type changes */}
             <AddTransactionForm
                 key={type}
+                compact
                 type={type}
                 categories={categories}
                 categoriesLoading={loading}
@@ -233,7 +229,7 @@ const Welcome = () => {
 
     if (!user || !settingsReady || !status) {
         return (
-            <div className="flex min-h-screen items-center justify-center" style={BACKGROUND} role="status" aria-label="Loading">
+            <div className="flex min-h-dvh items-center justify-center" style={BACKGROUND} role="status" aria-label="Loading">
                 <LoaderCircle className="h-6 w-6 animate-spin text-gray-400"/>
             </div>
         );
@@ -242,37 +238,34 @@ const Welcome = () => {
     const firstName = user.fullName?.trim().split(/\s+/)[0];
 
     return (
-        <div className="flex min-h-screen flex-col items-center px-5 py-8" style={BACKGROUND}>
-            <img src={assets.logo} alt="FinTrack" className="h-9 w-auto"/>
+        <div className="flex min-h-dvh flex-col" style={BACKGROUND}>
+            <header className="flex items-center justify-between px-5 py-4 sm:px-8">
+                <img src={assets.logo} alt="FinTrack" className="h-8 w-auto"/>
 
-            <main className="animate-fade-up mt-8 w-full max-w-xl">
-                <div className="mb-6 text-center">
-                    <h1 className="text-2xl font-semibold tracking-tight text-gray-900 sm:text-[1.75rem]">
-                        {firstName ? `Welcome, ${firstName}` : "Welcome to FinTrack"}
-                    </h1>
-                    <p className="mt-1.5 text-sm text-gray-500">Two quick steps and your dashboard is ready.</p>
-                </div>
+                <button
+                    type="button"
+                    onClick={finish}
+                    disabled={finishing}
+                    className="cursor-pointer rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors duration-200
+                               hover:bg-white/60 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
+                               disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                    Skip for now
+                </button>
+            </header>
 
-                <StepIndicator current={step}/>
+            {/* flex-1 + items-center centres the card in the free space; the bottom padding offsets the header */}
+            <main className="flex flex-1 items-center justify-center px-5 pb-10">
+                <div className="animate-fade-up w-full max-w-[560px]">
+                    <StepProgress current={step}/>
 
-                <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-xl shadow-blue-950/5 sm:p-8">
-                    {step === 1 ? (
-                        <CurrencyStep userId={user.id} onDone={() => setStep(2)}/>
-                    ) : (
-                        <TransactionStep onFinish={finish}/>
-                    )}
-                </div>
-
-                <div className="mt-5 text-center">
-                    <button
-                        type="button"
-                        onClick={finish}
-                        disabled={finishing}
-                        className="cursor-pointer text-sm font-medium text-gray-500 transition-colors duration-200 hover:text-gray-700
-                                   focus:outline-none focus-visible:underline disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                        Skip for now
-                    </button>
+                    <div className="mt-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-xl shadow-blue-950/5 sm:p-8">
+                        {step === 1 ? (
+                            <CurrencyStep userId={user.id} firstName={firstName} onDone={() => setStep(2)}/>
+                        ) : (
+                            <TransactionStep onFinish={finish}/>
+                        )}
+                    </div>
                 </div>
             </main>
         </div>

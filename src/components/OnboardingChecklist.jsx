@@ -1,28 +1,23 @@
-import {useContext} from "react";
 import {Link} from "react-router-dom";
-import {Check, Plus, Sparkles, X} from "lucide-react";
+import {Check, Plus, X} from "lucide-react";
 import {Card} from "./Card.jsx";
 import Button from "./Button.jsx";
-import {AppContext} from "../context/AppContext.jsx";
 
 // First-run checklist at the top of the dashboard. Each step is done when its data exists on the server,
 // so it ticks itself off; the user can only hide the whole card.
 const OnboardingChecklist = ({status, onDismiss, onAddIncome, onAddExpense}) => {
-    const {user} = useContext(AppContext);
-    const firstName = user?.fullName?.trim().split(/\s+/)[0];
-
     const steps = [
         {
             key: "transaction",
             done: status.hasTransaction,
-            title: "Add your first transaction",
-            description: "Record a salary or a recent expense. It takes about 20 seconds.",
+            title: "Add a transaction",
+            description: "Record a salary or a recent expense.",
         },
         {
             key: "budget",
             done: status.hasBudget,
-            title: "Set a monthly budget",
-            description: "Pick a category and a limit. FinTrack warns you at 80% and 100%.",
+            title: "Set a budget",
+            description: "Get warned at 80% and 100% of a limit.",
             to: "/budgets",
             cta: "Set budget",
         },
@@ -30,7 +25,7 @@ const OnboardingChecklist = ({status, onDismiss, onAddIncome, onAddExpense}) => 
             key: "recurring",
             done: status.hasRecurring,
             title: "Add a recurring item",
-            description: "Salary, rent or a subscription that records itself every time it is due.",
+            description: "Salary, rent or a subscription that records itself.",
             to: "/recurring",
             cta: "Add rule",
         },
@@ -38,7 +33,7 @@ const OnboardingChecklist = ({status, onDismiss, onAddIncome, onAddExpense}) => 
             key: "currency",
             done: status.currencyChosen,
             title: "Check your currency",
-            description: "Choose the currency and number format you use.",
+            description: "Currency and number format you use.",
             to: "/settings",
             cta: "Open settings",
         },
@@ -46,25 +41,14 @@ const OnboardingChecklist = ({status, onDismiss, onAddIncome, onAddExpense}) => 
 
     const doneCount = steps.filter((step) => step.done).length;
     const percent = Math.round((doneCount / steps.length) * 100);
-    const isWelcome = !status.hasTransaction;
 
     return (
         <Card>
-            <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                    <Sparkles size={22}/>
-                </div>
-
-                <div className="min-w-0 flex-1">
-                    <h3 className="text-lg font-semibold text-gray-900">
-                        {isWelcome
-                            ? firstName ? `Welcome, ${firstName}` : "Welcome to FinTrack"
-                            : "Finish setting up FinTrack"}
-                    </h3>
+            <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <h3 className="text-lg font-semibold text-gray-900">Finish setting up FinTrack</h3>
                     <p className="mt-0.5 text-sm text-gray-500">
-                        {isWelcome
-                            ? "A few quick steps to get your first overview. Start with a transaction."
-                            : "A few more steps to get the most out of your dashboard."}
+                        {doneCount} of {steps.length} done
                     </p>
                 </div>
 
@@ -79,53 +63,41 @@ const OnboardingChecklist = ({status, onDismiss, onAddIncome, onAddExpense}) => 
                 </button>
             </div>
 
-            <div className="mt-5 flex items-center gap-3">
-                <div
-                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100"
-                    role="progressbar"
-                    aria-label="Getting started progress"
-                    aria-valuenow={percent}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                >
-                    <div
-                        className="h-full rounded-full bg-blue-600 transition-all duration-300"
-                        style={{width: `${percent}%`}}
-                    />
-                </div>
-                <span className="shrink-0 text-xs font-medium tabular-nums text-gray-500">
-                    {doneCount} of {steps.length} done
-                </span>
+            <div
+                className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-100"
+                role="progressbar"
+                aria-label="Getting started progress"
+                aria-valuenow={percent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+            >
+                <div className="h-full rounded-full bg-blue-600 transition-all duration-300" style={{width: `${percent}%`}}/>
             </div>
 
-            <ol className="mt-2 divide-y divide-gray-100">
+            <ol className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {steps.map((step, index) => (
                     <li
                         key={step.key}
-                        className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                        className={`flex flex-col rounded-lg border border-gray-200 p-3.5 ${step.done ? "bg-gray-50" : "bg-white"}`}
                     >
-                        <div className="flex min-w-0 items-start gap-3">
+                        <div className="flex items-center gap-2.5">
                             <span
-                                className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                                    step.done
-                                        ? "bg-emerald-600 text-white"
-                                        : "border border-gray-300 text-gray-500"
+                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                                    step.done ? "bg-emerald-600 text-white" : "border border-gray-300 text-gray-500"
                                 }`}
                             >
                                 {step.done ? <Check size={14} aria-hidden="true"/> : index + 1}
                             </span>
-
-                            <div className="min-w-0">
-                                <p className={`text-sm font-medium ${step.done ? "text-gray-500" : "text-gray-900"}`}>
-                                    {step.title}
-                                    {step.done && <span className="sr-only"> (done)</span>}
-                                </p>
-                                <p className="mt-0.5 text-sm text-gray-500">{step.description}</p>
-                            </div>
+                            <p className={`text-sm font-medium ${step.done ? "text-gray-500" : "text-gray-900"}`}>
+                                {step.title}
+                                {step.done && <span className="sr-only"> (done)</span>}
+                            </p>
                         </div>
 
+                        <p className="mt-1.5 text-xs text-gray-500">{step.description}</p>
+
                         {!step.done && (
-                            <div className="flex shrink-0 gap-2 pl-9 sm:pl-0">
+                            <div className="mt-3 flex gap-2">
                                 {step.key === "transaction" ? (
                                     <>
                                         <Button variant="secondary" size="sm" icon={Plus} onClick={onAddIncome}>

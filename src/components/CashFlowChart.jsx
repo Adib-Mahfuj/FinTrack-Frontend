@@ -34,14 +34,8 @@ const CashFlowTooltip = ({active, payload}) => {
     );
 };
 
-const LegendItem = ({label, color}) => (
-    <span className="inline-flex items-center gap-1.5">
-        <span className="h-2 w-2 rounded-full" style={{backgroundColor: color}}/>
-        {label}
-    </span>
-);
-
-// Daily income vs expense as grouped bars; `data` comes from buildCashFlowSeries()
+// Daily income vs expense as grouped bars; `data` comes from buildCashFlowSeries().
+// The legend lives in the surrounding card.
 const CashFlowChart = ({data = []}) => {
     const maxValue = useMemo(
         () => Math.max(0, ...data.map((point) => Math.max(point.income, point.expense))),
@@ -51,47 +45,40 @@ const CashFlowChart = ({data = []}) => {
 
     if (maxValue === 0) {
         return (
-            <div className="flex h-[320px] items-center justify-center rounded-lg bg-gray-50 text-sm text-gray-500">
+            <div className="flex h-[260px] items-center justify-center rounded-lg bg-gray-50 text-sm text-gray-500">
                 No transactions recorded this month
             </div>
         );
     }
 
     return (
-        <div>
-            <div className="mb-3 flex items-center justify-end gap-4 text-xs text-gray-500">
-                <LegendItem label="Income" color={CHART_COLORS.income}/>
-                <LegendItem label="Expense" color={CHART_COLORS.expense}/>
-            </div>
+        <div className="h-[260px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data} margin={{top: 8, right: 8, left: 0, bottom: 0}} barGap={2}>
+                    <CartesianGrid vertical={false} stroke="#e2e8f0" strokeDasharray="3 3"/>
+                    <XAxis
+                        dataKey="day"
+                        tickLine={false}
+                        axisLine={{stroke: "#e2e8f0"}}
+                        tick={AXIS_TICK}
+                        minTickGap={12}
+                    />
+                    <YAxis
+                        width={44}
+                        domain={[0, scale.max]}
+                        ticks={scale.ticks}
+                        tickLine={false}
+                        axisLine={false}
+                        tick={AXIS_TICK}
+                        tickFormatter={formatCompactNumber}
+                    />
 
-            <div className="h-[290px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data} margin={{top: 8, right: 8, left: 0, bottom: 0}} barGap={2}>
-                        <CartesianGrid vertical={false} stroke="#e2e8f0" strokeDasharray="3 3"/>
-                        <XAxis
-                            dataKey="day"
-                            tickLine={false}
-                            axisLine={{stroke: "#e2e8f0"}}
-                            tick={AXIS_TICK}
-                            minTickGap={12}
-                        />
-                        <YAxis
-                            width={44}
-                            domain={[0, scale.max]}
-                            ticks={scale.ticks}
-                            tickLine={false}
-                            axisLine={false}
-                            tick={AXIS_TICK}
-                            tickFormatter={formatCompactNumber}
-                        />
+                    <Tooltip content={<CashFlowTooltip/>} cursor={{fill: "#f1f5f9"}}/>
 
-                        <Tooltip content={<CashFlowTooltip/>} cursor={{fill: "#f1f5f9"}}/>
-
-                        <Bar dataKey="income" fill={CHART_COLORS.income} radius={[3, 3, 0, 0]} maxBarSize={14}/>
-                        <Bar dataKey="expense" fill={CHART_COLORS.expense} radius={[3, 3, 0, 0]} maxBarSize={14}/>
-                    </BarChart>
-                </ResponsiveContainer>
-            </div>
+                    <Bar dataKey="income" fill={CHART_COLORS.income} radius={[3, 3, 0, 0]} maxBarSize={14}/>
+                    <Bar dataKey="expense" fill={CHART_COLORS.expense} radius={[3, 3, 0, 0]} maxBarSize={14}/>
+                </BarChart>
+            </ResponsiveContainer>
         </div>
     );
 };

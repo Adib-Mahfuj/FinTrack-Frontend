@@ -23,7 +23,8 @@ const validate = (values, nameLabel) => {
     return errors;
 };
 
-// Shared add form for income and expense
+// Shared add form for income and expense.
+// `compact` puts the icon next to the name and makes the submit button full width (used on the welcome page).
 const AddTransactionForm = ({
                                 type,
                                 categories = [],
@@ -34,6 +35,7 @@ const AddTransactionForm = ({
                                 submitLabel,
                                 preferredCategoryName,
                                 onAddStarterCategories,
+                                compact = false,
                             }) => {
     const {onClose} = useModal();
     const [transaction, setTransaction] = useState(() => ({
@@ -93,23 +95,41 @@ const AddTransactionForm = ({
         }
     };
 
+    const iconField = (
+        <EmojiPickerPopup
+            compact={compact}
+            icon={transaction.icon}
+            onSelect={(selectedIcon) => handleChange("icon", selectedIcon)}
+        />
+    );
+
+    const nameField = (
+        <Input
+            value={transaction.name}
+            onChange={({target}) => handleChange("name", target.value)}
+            label={nameLabel}
+            placeholder={namePlaceholder}
+            type="text"
+            maxLength={MAX_NAME_LENGTH}
+            error={errors.name}
+            autoFocus={canAutoFocus()}
+        />
+    );
+
     return (
         <form onSubmit={handleSubmit} noValidate>
-            <EmojiPickerPopup
-                icon={transaction.icon}
-                onSelect={(selectedIcon) => handleChange("icon", selectedIcon)}
-            />
-
-            <Input
-                value={transaction.name}
-                onChange={({target}) => handleChange("name", target.value)}
-                label={nameLabel}
-                placeholder={namePlaceholder}
-                type="text"
-                maxLength={MAX_NAME_LENGTH}
-                error={errors.name}
-                autoFocus={canAutoFocus()}
-            />
+            {compact ? (
+                <div className="flex items-start gap-3">
+                    {/* The top margin equals the label height, so the tile lines up with the field */}
+                    <div className="mt-[26px] shrink-0">{iconField}</div>
+                    <div className="min-w-0 flex-1">{nameField}</div>
+                </div>
+            ) : (
+                <>
+                    {iconField}
+                    {nameField}
+                </>
+            )}
 
             <Input
                 label="Category"
@@ -165,13 +185,20 @@ const AddTransactionForm = ({
                 />
             </div>
 
-            <div className="mt-6 flex justify-end gap-3 border-t border-gray-100 pt-5">
+            <div className={compact ? "mt-2 flex gap-3" : "mt-6 flex justify-end gap-3 border-t border-gray-100 pt-5"}>
                 {onClose && (
                     <Button variant="secondary" onClick={onClose} disabled={loading}>
                         Cancel
                     </Button>
                 )}
-                <Button type="submit" loading={loading} loadingText="Adding..." disabled={!hasCategories}>
+                <Button
+                    type="submit"
+                    size={compact ? "lg" : "md"}
+                    className={compact ? "flex-1" : ""}
+                    loading={loading}
+                    loadingText="Adding..."
+                    disabled={!hasCategories}
+                >
                     {submitLabel}
                 </Button>
             </div>

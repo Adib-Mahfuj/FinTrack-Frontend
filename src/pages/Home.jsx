@@ -1,7 +1,7 @@
 import {useCallback, useMemo, useState} from "react";
 import {Link, Navigate} from "react-router-dom";
 import moment from "moment";
-import {PiggyBank, Plus, RefreshCw, TrendingDown, TrendingUp, Wallet} from "lucide-react";
+import {Plus, RefreshCw} from "lucide-react";
 import Dashboard from "../components/Dashboard.jsx";
 import {useUser} from "../hooks/useUser.jsx";
 import useDashboardData from "../hooks/useDashboardData.js";
@@ -10,12 +10,11 @@ import useOnboarding from "../hooks/useOnboarding.js";
 import {Card, CardHeader} from "../components/Card.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import Button from "../components/Button.jsx";
-import StatCard from "../components/StatCard.jsx";
-import CashFlowChart from "../components/CashFlowChart.jsx";
-import CategoryBreakdown from "../components/CategoryBreakdown.jsx";
-import TrendChart from "../components/TrendChart.jsx";
+import KpiStrip from "../components/KpiStrip.jsx";
+import CashFlowCard from "../components/CashFlowCard.jsx";
+import CategoryCard from "../components/CategoryCard.jsx";
 import OnboardingChecklist from "../components/OnboardingChecklist.jsx";
-import {BudgetWatchCard, OutlookCard, SavingsRateCard, TopCategoryCard} from "../components/InsightCards.jsx";
+import {BudgetWatchCard, OutlookCard} from "../components/InsightCards.jsx";
 import TransactionInfoCard from "../components/TransactionInfoCard.jsx";
 import AddTransactionModal from "../components/AddTransactionModal.jsx";
 import {formatCurrency} from "../util/util.js";
@@ -28,6 +27,7 @@ import {
 } from "../util/summary.js";
 
 const FILTER_PATH = "/filter";
+const RECENT_LIMIT = 4;
 
 const ListSkeleton = () => (
     <div className="animate-pulse space-y-3 pt-2" aria-hidden="true">
@@ -95,10 +95,44 @@ const DashboardContent = () => {
     const cashFlow = useMemo(() => buildCashFlowSeries(incomes, expenses), [incomes, expenses]);
     const expenseBreakdown = useMemo(() => groupByCategory(expenses), [expenses]);
     const incomeBreakdown = useMemo(() => groupByCategory(incomes), [incomes]);
-    const recent = useMemo(() => getRecentTransactions(incomes, expenses), [incomes, expenses]);
+    const recent = useMemo(() => getRecentTransactions(incomes, expenses, RECENT_LIMIT), [incomes, expenses]);
 
     // A new account starts with the welcome setup instead of an empty dashboard
     if (needsWelcome) return <Navigate to="/welcome" replace/>;
+
+    const comparisonHint = (change) => (change === null ? "No data for last month" : "vs last month");
+    const comparisonTitle = "Compared with the same days of last month";
+
+    const kpiItems = [
+        {
+            label: "Total balance",
+            value: totals ? formatCurrency(totals.totalBalance) : "—",
+            hint: "All-time income minus expenses",
+            loading,
+        },
+        {
+            label: "Income",
+            value: formatCurrency(stats.income),
+            hint: comparisonHint(stats.incomeChange),
+            title: comparisonTitle,
+            trend: {value: stats.incomeChange, positiveIsGood: true},
+            loading: kpiLoading,
+        },
+        {
+            label: "Expenses",
+            value: formatCurrency(stats.expense),
+            hint: comparisonHint(stats.expenseChange),
+            title: comparisonTitle,
+            trend: {value: stats.expenseChange, positiveIsGood: false},
+            loading: kpiLoading,
+        },
+        {
+            label: "Net savings",
+            value: formatCurrency(stats.net),
+            hint: stats.savingsRate === null ? "No income this month" : `${stats.savingsRate.toFixed(0)}% of income saved`,
+            loading: kpiLoading,
+        },
+    ];
 
     return (
         <div className="my-5 mx-auto">
@@ -139,97 +173,31 @@ const DashboardContent = () => {
                         />
                     )}
 
-                    {/* KPI cards */}
-                    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-                        <StatCard
-                            label="Total balance"
-                            value={totals ? formatCurrency(totals.totalBalance) : "—"}
-                            hint="All-time income minus expenses"
-                            icon={Wallet}
-                            tone="blue"
-                            loading={loading}
-                        />
-                        <StatCard
-                            label="Income"
-                            value={formatCurrency(stats.income)}
-                            hint="vs same days last month"
-                            icon={TrendingUp}
-                            tone="emerald"
-                            trend={{value: stats.incomeChange, positiveIsGood: true}}
-                            loading={kpiLoading}
-                        />
-                        <StatCard
-                            label="Expenses"
-                            value={formatCurrency(stats.expense)}
-                            hint="vs same days last month"
-                            icon={TrendingDown}
-                            tone="red"
-                            trend={{value: stats.expenseChange, positiveIsGood: false}}
-                            loading={kpiLoading}
-                        />
-                        <StatCard
-                            label="Net savings"
-                            value={formatCurrency(stats.net)}
-                            hint={
-                                stats.savingsRate === null
-                                    ? "No income this month"
-                                    : `${stats.savingsRate.toFixed(0)}% of income saved`
-                            }
-                            icon={PiggyBank}
-                            tone={stats.net >= 0 ? "emerald" : "red"}
-                            loading={kpiLoading}
-                        />
-                    </div>
+                    <KpiStrip items={kpiItems}/>
 
-                    {/* Insights: a failure here only hides these cards */}
-                    {insightsError && !insights ? (
-                        <Card>
-                            <div className="flex flex-col items-center py-8 text-center">
-                                <p className="text-sm text-gray-600">Your insights could not be loaded.</p>
-                                <Button className="mt-4" variant="secondary" icon={RefreshCw} onClick={reloadInsights}>
-                                    Try again
-                                </Button>
-                            </div>
-                        </Card>
-                    ) : (
-                        <>
-                            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-                                <SavingsRateCard insights={insights}/>
-                                <TopCategoryCard insights={insights}/>
-                                <OutlookCard insights={insights}/>
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-                                <TrendChart insights={insights} className="xl:col-span-2"/>
-                                <BudgetWatchCard insights={insights}/>
-                            </div>
-                        </>
-                    )}
-
-                    {/* Cash flow + spending breakdown */}
+                    {/* Cash flow (daily / monthly) + category breakdown (expenses / income) */}
                     <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-                        <Card className="xl:col-span-2">
-                            <CardHeader title="Cash flow" subtitle={`Daily income and expenses in ${monthLabel}`}/>
-                            <div className="mt-5">
-                                {loading ? (
-                                    <div className="h-[320px] animate-pulse rounded-lg bg-gray-100"/>
-                                ) : (
-                                    <CashFlowChart data={cashFlow}/>
-                                )}
-                            </div>
-                        </Card>
+                        <CashFlowCard
+                            className="xl:col-span-2"
+                            monthLabel={monthLabel}
+                            dailyData={cashFlow}
+                            dailyLoading={loading}
+                            insights={insights}
+                            insightsLoading={insightsLoading}
+                            insightsError={insightsError}
+                            onRetryInsights={reloadInsights}
+                        />
 
-                        <CategoryBreakdown
-                            title="Spending by category"
-                            subtitle={`Where your money went in ${monthLabel}`}
-                            items={expenseBreakdown}
-                            tone="red"
-                            emptyText="No expenses recorded this month"
+                        <CategoryCard
+                            monthLabel={monthLabel}
+                            expenseItems={expenseBreakdown}
+                            incomeItems={incomeBreakdown}
                             loading={loading}
                         />
                     </div>
 
-                    {/* Recent activity + income breakdown */}
+                    {/* Recent activity + budgets and upcoming recurring items. The grid stretches both columns
+                        to the same height, and the side cards share the extra space. */}
                     <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
                         <Card className="xl:col-span-2">
                             <CardHeader
@@ -269,14 +237,24 @@ const DashboardContent = () => {
                             )}
                         </Card>
 
-                        <CategoryBreakdown
-                            title="Income by category"
-                            subtitle={`Where your money came from in ${monthLabel}`}
-                            items={incomeBreakdown}
-                            tone="emerald"
-                            emptyText="No income recorded this month"
-                            loading={loading}
-                        />
+                        {/* Insights: a failure here only affects this column */}
+                        <div className="flex flex-col gap-6">
+                            {insightsError && !insights ? (
+                                <Card className="flex flex-1 flex-col justify-center">
+                                    <div className="flex flex-col items-center py-6 text-center">
+                                        <p className="text-sm text-gray-600">Your insights could not be loaded.</p>
+                                        <Button className="mt-4" variant="secondary" icon={RefreshCw} onClick={reloadInsights}>
+                                            Try again
+                                        </Button>
+                                    </div>
+                                </Card>
+                            ) : (
+                                <>
+                                    <BudgetWatchCard insights={insights} className="flex-1"/>
+                                    <OutlookCard insights={insights} className="flex-1"/>
+                                </>
+                            )}
+                        </div>
                     </div>
                 </div>
             )}
